@@ -145,11 +145,16 @@ resource "aws_security_group" "bastion-sg" {
   description = "Allow SSH to Bastion"
   vpc_id      = aws_vpc.eks_vpc.id
 
-  ingress {
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+  dynamic "ingress" {
+    for_each = var.bastion_allowed_ssh_ips
+
+    content {
+      description = "SSH from ${ingress.value}"
+      from_port   = 22
+      to_port     = 22
+      protocol    = "tcp"
+      cidr_blocks = [ingress.value]
+    }
   }
 
   egress {

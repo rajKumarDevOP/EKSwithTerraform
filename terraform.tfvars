@@ -4,8 +4,13 @@ vpc_cidr_block = "10.10.0.0/16"
 
 public_subnet  = ["10.10.1.0/24"]
 private_subnet = ["10.10.4.0/24"]
-
-
+availability_zone = ["ap-south-1a"]
+bastion_allowed_ssh_ips= [
+  "103.207.59.158/32",
+  "103.208.226.238/32",
+  "38.183.104.10/32",
+  "202.134.191.30/32"
+]
 
 # EKS
 cluster_version         = "1.34"

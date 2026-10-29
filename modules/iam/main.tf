@@ -86,7 +86,7 @@ resource "aws_iam_role" "eks_oidc_role" {
 resource "aws_iam_policy" "eks_oidc_policy" {
   name = "${var.cluster_name}-oidc_policy"
   policy = jsonencode({
-    statement = [{
+    Statement = [{
       Action = [
         "s3:GetObject",
         "s3:ListBucket"

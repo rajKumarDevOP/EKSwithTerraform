@@ -26,7 +26,11 @@ variable "availability_zone" {
   description = "List of availability zones"
   type        = list(string)
 }
+variable "bastion_allowed_ssh_ips" {
+  description = "List of allowed public IP CIDRs for SSH access"
+  type        = list(string)
 
+}
 
 # EKS
 

@@ -1,0 +1,1451 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # aws_eks_access_entry.bastion will be created
+  + resource "aws_eks_access_entry" "bastion" {
+      + access_entry_arn  = (known after apply)
+      + cluster_name      = "EKS-cluster"
+      + created_at        = (known after apply)
+      + id                = (known after apply)
+      + kubernetes_groups = (known after apply)
+      + modified_at       = (known after apply)
+      + principal_arn     = (known after apply)
+      + region            = "ap-south-1"
+      + tags_all          = (known after apply)
+      + type              = "STANDARD"
+      + user_name         = (known after apply)
+    }
+
+  # aws_eks_access_policy_association.bastion_admin will be created
+  + resource "aws_eks_access_policy_association" "bastion_admin" {
+      + associated_at = (known after apply)
+      + cluster_name  = "EKS-cluster"
+      + id            = (known after apply)
+      + modified_at   = (known after apply)
+      + policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+      + principal_arn = (known after apply)
+      + region        = "ap-south-1"
+
+      + access_scope {
+          + type = "cluster"
+        }
+    }
+
+  # module.bastion.aws_instance.bastionhost will be created
+  + resource "aws_instance" "bastionhost" {
+      + ami                                  = "ami-02b8269d5e85954ef"
+      + arn                                  = (known after apply)
+      + associate_public_ip_address          = (known after apply)
+      + availability_zone                    = (known after apply)
+      + disable_api_stop                     = (known after apply)
+      + disable_api_termination              = (known after apply)
+      + ebs_optimized                        = (known after apply)
+      + enable_primary_ipv6                  = (known after apply)
+      + get_password_data                    = false
+      + host_id                              = (known after apply)
+      + host_resource_group_arn              = (known after apply)
+      + iam_instance_profile                 = "EKS-cluster-bastionhost_profile"
+      + id                                   = (known after apply)
+      + instance_initiated_shutdown_behavior = (known after apply)
+      + instance_lifecycle                   = (known after apply)
+      + instance_state                       = (known after apply)
+      + instance_type                        = "t2.micro"
+      + ipv6_address_count                   = (known after apply)
+      + ipv6_addresses                       = (known after apply)
+      + key_name                             = "eks-bastion"
+      + monitoring                           = (known after apply)
+      + outpost_arn                          = (known after apply)
+      + password_data                        = (known after apply)
+      + placement_group                      = (known after apply)
+      + placement_partition_number           = (known after apply)
+      + primary_network_interface_id         = (known after apply)
+      + private_dns                          = (known after apply)
+      + private_ip                           = (known after apply)
+      + public_dns                           = (known after apply)
+      + public_ip                            = (known after apply)
+      + region                               = "ap-south-1"
+      + secondary_private_ips                = (known after apply)
+      + security_groups                      = (known after apply)
+      + source_dest_check                    = true
+      + spot_instance_request_id             = (known after apply)
+      + subnet_id                            = (known after apply)
+      + tags                                 = {
+          + "Name" = "bastionhost"
+        }
+      + tags_all                             = {
+          + "Name" = "bastionhost"
+        }
+      + tenancy                              = (known after apply)
+      + user_data                            = <<-EOT
+            #!/bin/bash
+             
+            
+            ############################################
+            # Install AWS CLI v2
+            ############################################
+            
+            # Download AWS CLI v2
+            curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
+            
+            # Unzip
+            unzip -q /tmp/awscliv2.zip -d /tmp
+            
+            # Install (idempotent)
+            if ! command -v aws &>/dev/null; then
+              /tmp/aws/install
+            fi
+            
+            # Cleanup
+            rm -rf /tmp/aws /tmp/awscliv2.zip
+            
+            # Verify
+            aws --version
+            
+            ############################################
+            # Install kubectl (Official Kubernetes Repo)
+            ############################################
+            mkdir -p /etc/apt/keyrings
+            
+            curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.33/deb/Release.key \
+              | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+            
+            chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+            
+            echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] \
+            https://pkgs.k8s.io/core:/stable:/v1.33/deb/ /" \
+            | tee /etc/apt/sources.list.d/kubernetes.list
+            
+            apt-get update -y
+            apt-get install -y kubectl
+            
+            ############################################
+            # kubectl Completion & Alias (Persistent)
+            ############################################
+            # cat <<'EOF' >/etc/profile.d/kubectl.sh
+            # source <(kubectl completion bash)
+            # alias k=kubectl
+            # complete -F __start_kubectl k
+            # EOF
+            
+            # chmod +x /etc/profile.d/kubectl.sh
+            
+            ############################################
+            # Install eksctl
+            ############################################
+            ARCH=amd64
+            PLATFORM="$(uname -s)_${ARCH}"
+            
+            curl -sLO "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_${PLATFORM}.tar.gz"
+            
+            curl -sL "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_checksums.txt" \
+              | grep "${PLATFORM}" | sha256sum --check -
+            
+            tar -xzf eksctl_${PLATFORM}.tar.gz -C /tmp
+            install -m 0755 /tmp/eksctl /usr/local/bin/eksctl
+            
+            rm -f eksctl_${PLATFORM}.tar.gz /tmp/eksctl
+            
+            ############################################
+            # eksctl Completion & Alias
+            ############################################
+            # cat <<'EOF' >/etc/profile.d/eksctl.sh
+            # source <(eksctl completion bash)
+            # alias e=eksctl
+            # complete -F __start_eksctl e
+            # EOF
+            
+            # chmod +x /etc/profile.d/eksctl.sh
+            
+            ############################################
+            # Install Helm (Official Repo)
+            ############################################
+            # curl -fsSL https://packages.buildkite.com/helm-linux/helm-debian/gpgkey \
+            #   | gpg --dearmor -o /usr/share/keyrings/helm.gpg
+            
+            # chmod 644 /usr/share/keyrings/helm.gpg
+            
+            # echo "deb [signed-by=/usr/share/keyrings/helm.gpg] \
+            # https://packages.buildkite.com/helm-linux/helm-debian/any/ any main" \
+            # | tee /etc/apt/sources.list.d/helm-stable-debian.list
+            
+            # sudo apt-get update -y
+            # sudo apt-get install -y helm
+            
+            # ############################################
+            # # Helm Completion & Alias
+            # ############################################
+            # cat <<'EOF' >/etc/profile.d/helm.sh
+            # source <(helm completion bash)
+            # alias h=helm
+            # complete -F __start_helm h
+            # EOF
+            
+            # chmod +x /etc/profile.d/helm.sh
+            
+            ############################################
+            # Done
+            # ############################################
+            # echo "kubectl, eksctl, and helm installed successfully"
+        EOT
+      + user_data_base64                     = (known after apply)
+      + user_data_replace_on_change          = false
+      + vpc_security_group_ids               = (known after apply)
+
+      + capacity_reservation_specification (known after apply)
+
+      + cpu_options (known after apply)
+
+      + ebs_block_device (known after apply)
+
+      + enclave_options (known after apply)
+
+      + ephemeral_block_device (known after apply)
+
+      + instance_market_options (known after apply)
+
+      + maintenance_options (known after apply)
+
+      + metadata_options (known after apply)
+
+      + network_interface (known after apply)
+
+      + private_dns_name_options (known after apply)
+
+      + root_block_device (known after apply)
+    }
+
+  # module.eks.data.tls_certificate.eks_certificate will be read during apply
+  # (config refers to values not yet known)
+ <= data "tls_certificate" "eks_certificate" {
+      + certificates = (known after apply)
+      + id           = (known after apply)
+      + url          = (known after apply)
+    }
+
+  # module.eks.aws_eks_addon.eks-addons["aws-ebs-csi-driver"] will be created
+  + resource "aws_eks_addon" "eks-addons" {
+      + addon_name           = "aws-ebs-csi-driver"
+      + addon_version        = "v1.46.0-eksbuild.1"
+      + arn                  = (known after apply)
+      + cluster_name         = "EKS-cluster"
+      + configuration_values = (known after apply)
+      + created_at           = (known after apply)
+      + id                   = (known after apply)
+      + modified_at          = (known after apply)
+      + region               = "ap-south-1"
+      + tags_all             = (known after apply)
+    }
+
+  # module.eks.aws_eks_addon.eks-addons["aws-efs-csi-driver"] will be created
+  + resource "aws_eks_addon" "eks-addons" {
+      + addon_name           = "aws-efs-csi-driver"
+      + addon_version        = "v2.2.0-eksbuild.1"
+      + arn                  = (known after apply)
+      + cluster_name         = "EKS-cluster"
+      + configuration_values = (known after apply)
+      + created_at           = (known after apply)
+      + id                   = (known after apply)
+      + modified_at          = (known after apply)
+      + region               = "ap-south-1"
+      + tags_all             = (known after apply)
+    }
+
+  # module.eks.aws_eks_addon.eks-addons["coredns"] will be created
+  + resource "aws_eks_addon" "eks-addons" {
+      + addon_name           = "coredns"
+      + addon_version        = "v1.12.4-eksbuild.1"
+      + arn                  = (known after apply)
+      + cluster_name         = "EKS-cluster"
+      + configuration_values = (known after apply)
+      + created_at           = (known after apply)
+      + id                   = (known after apply)
+      + modified_at          = (known after apply)
+      + region               = "ap-south-1"
+      + tags_all             = (known after apply)
+    }
+
+  # module.eks.aws_eks_addon.eks-addons["kube-proxy"] will be created
+  + resource "aws_eks_addon" "eks-addons" {
+      + addon_name           = "kube-proxy"
+      + addon_version        = "v1.34.1-eksbuild.2"
+      + arn                  = (known after apply)
+      + cluster_name         = "EKS-cluster"
+      + configuration_values = (known after apply)
+      + created_at           = (known after apply)
+      + id                   = (known after apply)
+      + modified_at          = (known after apply)
+      + region               = "ap-south-1"
+      + tags_all             = (known after apply)
+    }
+
+  # module.eks.aws_eks_addon.eks-addons["vpc-cni"] will be created
+  + resource "aws_eks_addon" "eks-addons" {
+      + addon_name           = "vpc-cni"
+      + addon_version        = "v1.21.1-eksbuild.1"
+      + arn                  = (known after apply)
+      + cluster_name         = "EKS-cluster"
+      + configuration_values = (known after apply)
+      + created_at           = (known after apply)
+      + id                   = (known after apply)
+      + modified_at          = (known after apply)
+      + region               = "ap-south-1"
+      + tags_all             = (known after apply)
+    }
+
+  # module.eks.aws_eks_cluster.eks will be created
+  + resource "aws_eks_cluster" "eks" {
+      + arn                           = (known after apply)
+      + bootstrap_self_managed_addons = true
+      + certificate_authority         = (known after apply)
+      + cluster_id                    = (known after apply)
+      + created_at                    = (known after apply)
+      + endpoint                      = (known after apply)
+      + id                            = (known after apply)
+      + identity                      = (known after apply)
+      + name                          = "EKS-cluster"
+      + platform_version              = (known after apply)
+      + region                        = "ap-south-1"
+      + role_arn                      = (known after apply)
+      + status                        = (known after apply)
+      + tags                          = {
+          + "Env"  = "dev"
+          + "Name" = "EKS-cluster"
+        }
+      + tags_all                      = {
+          + "Env"  = "dev"
+          + "Name" = "EKS-cluster"
+        }
+      + version                       = "1.34"
+
+      + access_config {
+          + authentication_mode                         = "API_AND_CONFIG_MAP"
+          + bootstrap_cluster_creator_admin_permissions = true
+        }
+
+      + kubernetes_network_config (known after apply)
+
+      + upgrade_policy (known after apply)
+
+      + vpc_config {
+          + cluster_security_group_id = (known after apply)
+          + endpoint_private_access   = true
+          + endpoint_public_access    = true
+          + public_access_cidrs       = (known after apply)
+          + security_group_ids        = (known after apply)
+          + subnet_ids                = (known after apply)
+          + vpc_id                    = (known after apply)
+        }
+    }
+
+  # module.eks.aws_eks_node_group.eks-ondemand-node will be created
+  + resource "aws_eks_node_group" "eks-ondemand-node" {
+      + ami_type               = (known after apply)
+      + arn                    = (known after apply)
+      + capacity_type          = "ON_DEMAND"
+      + cluster_name           = "EKS-cluster"
+      + disk_size              = (known after apply)
+      + id                     = (known after apply)
+      + instance_types         = [
+          + "t3a.medium",
+        ]
+      + labels                 = {
+          + "type" = "ondemand"
+        }
+      + node_group_name        = "EKS-cluster-on-demand-nodes"
+      + node_group_name_prefix = (known after apply)
+      + node_role_arn          = (known after apply)
+      + region                 = "ap-south-1"
+      + release_version        = (known after apply)
+      + resources              = (known after apply)
+      + status                 = (known after apply)
+      + subnet_ids             = (known after apply)
+      + tags                   = {
+          + "Name" = "EKS-cluster-ondemand-nodes"
+        }
+      + tags_all               = {
+          + "Name" = "EKS-cluster-ondemand-nodes"
+        }
+      + version                = (known after apply)
+
+      + node_repair_config (known after apply)
+
+      + scaling_config {
+          + desired_size = 1
+          + max_size     = 2
+          + min_size     = 1
+        }
+
+      + update_config {
+          + max_unavailable = 1
+        }
+    }
+
+  # module.eks.aws_eks_node_group.eks-spot-node will be created
+  + resource "aws_eks_node_group" "eks-spot-node" {
+      + ami_type               = (known after apply)
+      + arn                    = (known after apply)
+      + capacity_type          = "SPOT"
+      + cluster_name           = "EKS-cluster"
+      + disk_size              = 50
+      + id                     = (known after apply)
+      + instance_types         = [
+          + "t3a.large",
+          + "t3a.xlarge",
+          + "t3a.medium",
+        ]
+      + labels                 = {
+          + "lifecycle" = "spot"
+          + "type"      = "spot"
+        }
+      + node_group_name        = "EKS-cluster-spot-nodes"
+      + node_group_name_prefix = (known after apply)
+      + node_role_arn          = (known after apply)
+      + region                 = "ap-south-1"
+      + release_version        = (known after apply)
+      + resources              = (known after apply)
+      + status                 = (known after apply)
+      + subnet_ids             = (known after apply)
+      + tags                   = {
+          + "Name" = "EKS-cluster-spot-nodes"
+        }
+      + tags_all               = {
+          + "Name" = "EKS-cluster-spot-nodes"
+        }
+      + version                = (known after apply)
+
+      + node_repair_config (known after apply)
+
+      + scaling_config {
+          + desired_size = 1
+          + max_size     = 2
+          + min_size     = 1
+        }
+
+      + update_config {
+          + max_unavailable = 1
+        }
+    }
+
+  # module.eks.aws_iam_openid_connect_provider.eks-oidc will be created
+  + resource "aws_iam_openid_connect_provider" "eks-oidc" {
+      + arn             = (known after apply)
+      + client_id_list  = [
+          + "sts.amazonaws.com",
+        ]
+      + id              = (known after apply)
+      + tags_all        = (known after apply)
+      + thumbprint_list = (known after apply)
+      + url             = (known after apply)
+    }
+
+  # module.eks.kubernetes_service_account.alb_controller_sa will be created
+  + resource "kubernetes_service_account" "alb_controller_sa" {
+      + automount_service_account_token = true
+      + default_secret_name             = (known after apply)
+      + id                              = (known after apply)
+
+      + metadata {
+          + annotations      = (known after apply)
+          + generation       = (known after apply)
+          + name             = "aws-load-balancer-controller"
+          + namespace        = "kube-system"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+    }
+
+  # module.eks_vpc.aws_eip.eks_nat_eip will be created
+  + resource "aws_eip" "eks_nat_eip" {
+      + allocation_id        = (known after apply)
+      + arn                  = (known after apply)
+      + association_id       = (known after apply)
+      + carrier_ip           = (known after apply)
+      + customer_owned_ip    = (known after apply)
+      + domain               = "vpc"
+      + id                   = (known after apply)
+      + instance             = (known after apply)
+      + ipam_pool_id         = (known after apply)
+      + network_border_group = (known after apply)
+      + network_interface    = (known after apply)
+      + private_dns          = (known after apply)
+      + private_ip           = (known after apply)
+      + ptr_record           = (known after apply)
+      + public_dns           = (known after apply)
+      + public_ip            = (known after apply)
+      + public_ipv4_pool     = (known after apply)
+      + region               = "ap-south-1"
+      + tags                 = {
+          + "Env"                               = "dev"
+          + "Name"                              = "eks-nat-eip-dev"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+        }
+      + tags_all             = {
+          + "Env"                               = "dev"
+          + "Name"                              = "eks-nat-eip-dev"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+        }
+    }
+
+  # module.eks_vpc.aws_internet_gateway.eks_igw will be created
+  + resource "aws_internet_gateway" "eks_igw" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + owner_id = (known after apply)
+      + region   = "ap-south-1"
+      + tags     = {
+          + "Env"                               = "dev"
+          + "Name"                              = "eks-igw-dev"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+        }
+      + tags_all = {
+          + "Env"                               = "dev"
+          + "Name"                              = "eks-igw-dev"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+        }
+      + vpc_id   = (known after apply)
+    }
+
+  # module.eks_vpc.aws_nat_gateway.eks_nat_gw will be created
+  + resource "aws_nat_gateway" "eks_nat_gw" {
+      + allocation_id                      = (known after apply)
+      + association_id                     = (known after apply)
+      + connectivity_type                  = "public"
+      + id                                 = (known after apply)
+      + network_interface_id               = (known after apply)
+      + private_ip                         = (known after apply)
+      + public_ip                          = (known after apply)
+      + region                             = "ap-south-1"
+      + secondary_private_ip_address_count = (known after apply)
+      + secondary_private_ip_addresses     = (known after apply)
+      + subnet_id                          = (known after apply)
+      + tags                               = {
+          + "Env"                               = "dev"
+          + "Name"                              = "eks-nat-gw-dev"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+        }
+      + tags_all                           = {
+          + "Env"                               = "dev"
+          + "Name"                              = "eks-nat-gw-dev"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+        }
+    }
+
+  # module.eks_vpc.aws_route_table.eks_private_rt will be created
+  + resource "aws_route_table" "eks_private_rt" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "ap-south-1"
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + nat_gateway_id             = (known after apply)
+                # (11 unchanged attributes hidden)
+            },
+        ]
+      + tags             = {
+          + "Env"                               = "dev"
+          + "Name"                              = "eks-private-rt-dev"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+        }
+      + tags_all         = {
+          + "Env"                               = "dev"
+          + "Name"                              = "eks-private-rt-dev"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.eks_vpc.aws_route_table.eks_public_rt will be created
+  + resource "aws_route_table" "eks_public_rt" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "ap-south-1"
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + gateway_id                 = (known after apply)
+                # (11 unchanged attributes hidden)
+            },
+        ]
+      + tags             = {
+          + "Env"                               = "dev"
+          + "Name"                              = "eks-public-rt-dev"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+        }
+      + tags_all         = {
+          + "Env"                               = "dev"
+          + "Name"                              = "eks-public-rt-dev"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.eks_vpc.aws_route_table_association.eks_private_rt_association[0] will be created
+  + resource "aws_route_table_association" "eks_private_rt_association" {
+      + id             = (known after apply)
+      + region         = "ap-south-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.eks_vpc.aws_route_table_association.eks_public_rt_association[0] will be created
+  + resource "aws_route_table_association" "eks_public_rt_association" {
+      + id             = (known after apply)
+      + region         = "ap-south-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.eks_vpc.aws_security_group.bastion-sg will be created
+  + resource "aws_security_group" "bastion-sg" {
+      + arn                    = (known after apply)
+      + description            = "Allow SSH to Bastion"
+      + egress                 = [
+          + {
+              + cidr_blocks      = [
+                  + "0.0.0.0/0",
+                ]
+              + from_port        = 0
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "-1"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 0
+                # (1 unchanged attribute hidden)
+            },
+        ]
+      + id                     = (known after apply)
+      + ingress                = [
+          + {
+              + cidr_blocks      = [
+                  + "103.207.59.158/32",
+                ]
+              + description      = "SSH from 103.207.59.158/32"
+              + from_port        = 22
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 22
+            },
+          + {
+              + cidr_blocks      = [
+                  + "103.208.226.238/32",
+                ]
+              + description      = "SSH from 103.208.226.238/32"
+              + from_port        = 22
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 22
+            },
+          + {
+              + cidr_blocks      = [
+                  + "202.134.191.30/32",
+                ]
+              + description      = "SSH from 202.134.191.30/32"
+              + from_port        = 22
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 22
+            },
+          + {
+              + cidr_blocks      = [
+                  + "38.183.104.10/32",
+                ]
+              + description      = "SSH from 38.183.104.10/32"
+              + from_port        = 22
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 22
+            },
+        ]
+      + name                   = "bastion-sg-default"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "ap-south-1"
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name" = "bastion-sg-default"
+        }
+      + tags_all               = {
+          + "Name" = "bastion-sg-default"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.eks_vpc.aws_security_group.eks-cluster-sg will be created
+  + resource "aws_security_group" "eks-cluster-sg" {
+      + arn                    = (known after apply)
+      + description            = "Allow 443 from Jump Server only"
+      + egress                 = [
+          + {
+              + cidr_blocks      = [
+                  + "0.0.0.0/0",
+                ]
+              + from_port        = 0
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "-1"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 0
+                # (1 unchanged attribute hidden)
+            },
+        ]
+      + id                     = (known after apply)
+      + ingress                = [
+          + {
+              + cidr_blocks      = []
+              + from_port        = 443
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = (known after apply)
+              + self             = false
+              + to_port          = 443
+                # (1 unchanged attribute hidden)
+            },
+        ]
+      + name                   = "eks-cluster-sg-default"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "ap-south-1"
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name" = "eks-cluster-sg-default"
+        }
+      + tags_all               = {
+          + "Name" = "eks-cluster-sg-default"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.eks_vpc.aws_subnet.eks_private_subnet[0] will be created
+  + resource "aws_subnet" "eks_private_subnet" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-south-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.10.4.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "ap-south-1"
+      + tags                                           = {
+          + "Env"                               = "dev"
+          + "Name"                              = "private-dev-1"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+          + "kubernetes.io/role/internal-elb"   = "1"
+        }
+      + tags_all                                       = {
+          + "Env"                               = "dev"
+          + "Name"                              = "private-dev-1"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+          + "kubernetes.io/role/internal-elb"   = "1"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.eks_vpc.aws_subnet.eks_public_subnet[0] will be created
+  + resource "aws_subnet" "eks_public_subnet" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-south-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.10.1.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = true
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "ap-south-1"
+      + tags                                           = {
+          + "Env"                               = "dev"
+          + "Name"                              = "public-dev-1"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+          + "kubernetes.io/role/elb"            = "1"
+        }
+      + tags_all                                       = {
+          + "Env"                               = "dev"
+          + "Name"                              = "public-dev-1"
+          + "kubernetes.io/cluster/EKS-cluster" = "owned"
+          + "kubernetes.io/role/elb"            = "1"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.eks_vpc.aws_vpc.eks_vpc will be created
+  + resource "aws_vpc" "eks_vpc" {
+      + arn                                  = (known after apply)
+      + cidr_block                           = "10.10.0.0/16"
+      + default_network_acl_id               = (known after apply)
+      + default_route_table_id               = (known after apply)
+      + default_security_group_id            = (known after apply)
+      + dhcp_options_id                      = (known after apply)
+      + enable_dns_hostnames                 = true
+      + enable_dns_support                   = true
+      + enable_network_address_usage_metrics = (known after apply)
+      + id                                   = (known after apply)
+      + instance_tenancy                     = "default"
+      + ipv6_association_id                  = (known after apply)
+      + ipv6_cidr_block                      = (known after apply)
+      + ipv6_cidr_block_network_border_group = (known after apply)
+      + main_route_table_id                  = (known after apply)
+      + owner_id                             = (known after apply)
+      + region                               = "ap-south-1"
+      + tags                                 = {
+          + "ManagedBy" = "Terraform"
+          + "Name"      = "vpc-dev-default"
+        }
+      + tags_all                             = {
+          + "ManagedBy" = "Terraform"
+          + "Name"      = "vpc-dev-default"
+        }
+    }
+
+  # module.iam.data.aws_iam_policy_document.eks_alb_controller_trust_policy will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "eks_alb_controller_trust_policy" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions = [
+              + "sts:AssumeRoleWithWebIdentity",
+            ]
+          + effect  = "Allow"
+
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "sts.amazonaws.com",
+                ]
+              + variable = (known after apply)
+            }
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "system:serviceaccount:kube-system:aws-load-balancer-controller",
+                ]
+              + variable = (known after apply)
+            }
+
+          + principals {
+              + identifiers = [
+                  + (known after apply),
+                ]
+              + type        = "Federated"
+            }
+        }
+    }
+
+  # module.iam.data.aws_iam_policy_document.eks_oidc_assume_role_policy will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "eks_oidc_assume_role_policy" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions = [
+              + "sts:AssumeRoleWithWebIdentity",
+            ]
+          + effect  = "Allow"
+
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "sts.amazonaws.com",
+                ]
+              + variable = (known after apply)
+            }
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "system:serviceaccount:default:aws-demo",
+                ]
+              + variable = (known after apply)
+            }
+
+          + principals {
+              + identifiers = [
+                  + (known after apply),
+                ]
+              + type        = "Federated"
+            }
+        }
+    }
+
+  # module.iam.aws_iam_instance_profile.eks-bastionhost-profile will be created
+  + resource "aws_iam_instance_profile" "eks-bastionhost-profile" {
+      + arn         = (known after apply)
+      + create_date = (known after apply)
+      + id          = (known after apply)
+      + name        = "EKS-cluster-bastionhost_profile"
+      + name_prefix = (known after apply)
+      + path        = "/"
+      + role        = "EKS-cluster-bastionhost_role"
+      + tags_all    = (known after apply)
+      + unique_id   = (known after apply)
+    }
+
+  # module.iam.aws_iam_policy.eks-bastionhost_policy will be created
+  + resource "aws_iam_policy" "eks-bastionhost_policy" {
+      + arn              = (known after apply)
+      + attachment_count = (known after apply)
+      + id               = (known after apply)
+      + name             = "EKS-cluster-bastionhost_policy"
+      + name_prefix      = (known after apply)
+      + path             = "/"
+      + policy           = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action   = [
+                          + "eks:*",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                      + Sid      = "FullEKSAccess"
+                    },
+                  + {
+                      + Action   = [
+                          + "ec2:*",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                      + Sid      = "FullEC2Access"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + policy_id        = (known after apply)
+      + tags_all         = (known after apply)
+    }
+
+  # module.iam.aws_iam_policy.eks_alb_controller_policy will be created
+  + resource "aws_iam_policy" "eks_alb_controller_policy" {
+      + arn              = (known after apply)
+      + attachment_count = (known after apply)
+      + description      = "IAM policy for AWS Load Balancer Controller"
+      + id               = (known after apply)
+      + name             = "alb-controller-policy"
+      + name_prefix      = (known after apply)
+      + path             = "/"
+      + policy           = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = [
+                          + "iam:CreateServiceLinkedRole",
+                        ]
+                      + Condition = {
+                          + StringEquals = {
+                              + "iam:AWSServiceName" = "elasticloadbalancing.amazonaws.com"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "*"
+                    },
+                  + {
+                      + Action   = [
+                          + "ec2:DescribeAccountAttributes",
+                          + "ec2:DescribeAddresses",
+                          + "ec2:DescribeAvailabilityZones",
+                          + "ec2:DescribeInternetGateways",
+                          + "ec2:DescribeVpcs",
+                          + "ec2:DescribeVpcPeeringConnections",
+                          + "ec2:DescribeSubnets",
+                          + "ec2:DescribeSecurityGroups",
+                          + "ec2:DescribeInstances",
+                          + "ec2:DescribeNetworkInterfaces",
+                          + "ec2:DescribeTags",
+                          + "ec2:GetCoipPoolUsage",
+                          + "ec2:DescribeCoipPools",
+                          + "ec2:GetSecurityGroupsForVpc",
+                          + "ec2:DescribeIpamPools",
+                          + "ec2:DescribeRouteTables",
+                          + "elasticloadbalancing:DescribeLoadBalancers",
+                          + "elasticloadbalancing:DescribeLoadBalancerAttributes",
+                          + "elasticloadbalancing:DescribeListeners",
+                          + "elasticloadbalancing:DescribeListenerCertificates",
+                          + "elasticloadbalancing:DescribeSSLPolicies",
+                          + "elasticloadbalancing:DescribeRules",
+                          + "elasticloadbalancing:DescribeTargetGroups",
+                          + "elasticloadbalancing:DescribeTargetGroupAttributes",
+                          + "elasticloadbalancing:DescribeTargetHealth",
+                          + "elasticloadbalancing:DescribeTags",
+                          + "elasticloadbalancing:DescribeTrustStores",
+                          + "elasticloadbalancing:DescribeListenerAttributes",
+                          + "elasticloadbalancing:DescribeCapacityReservation",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                  + {
+                      + Action   = [
+                          + "cognito-idp:DescribeUserPoolClient",
+                          + "acm:ListCertificates",
+                          + "acm:DescribeCertificate",
+                          + "iam:ListServerCertificates",
+                          + "iam:GetServerCertificate",
+                          + "waf-regional:GetWebACL",
+                          + "waf-regional:GetWebACLForResource",
+                          + "waf-regional:AssociateWebACL",
+                          + "waf-regional:DisassociateWebACL",
+                          + "wafv2:GetWebACL",
+                          + "wafv2:GetWebACLForResource",
+                          + "wafv2:AssociateWebACL",
+                          + "wafv2:DisassociateWebACL",
+                          + "shield:GetSubscriptionState",
+                          + "shield:DescribeProtection",
+                          + "shield:CreateProtection",
+                          + "shield:DeleteProtection",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                  + {
+                      + Action   = [
+                          + "ec2:AuthorizeSecurityGroupIngress",
+                          + "ec2:RevokeSecurityGroupIngress",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                  + {
+                      + Action   = [
+                          + "ec2:CreateSecurityGroup",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                  + {
+                      + Action    = [
+                          + "ec2:CreateTags",
+                        ]
+                      + Condition = {
+                          + Null         = {
+                              + "aws:RequestTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                          + StringEquals = {
+                              + "ec2:CreateAction" = "CreateSecurityGroup"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "arn:aws:ec2:*:*:security-group/*"
+                    },
+                  + {
+                      + Action    = [
+                          + "ec2:CreateTags",
+                          + "ec2:DeleteTags",
+                        ]
+                      + Condition = {
+                          + Null = {
+                              + "aws:RequestTag/elbv2.k8s.aws/cluster"  = "true"
+                              + "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "arn:aws:ec2:*:*:security-group/*"
+                    },
+                  + {
+                      + Action    = [
+                          + "ec2:AuthorizeSecurityGroupIngress",
+                          + "ec2:RevokeSecurityGroupIngress",
+                          + "ec2:DeleteSecurityGroup",
+                        ]
+                      + Condition = {
+                          + Null = {
+                              + "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "*"
+                    },
+                  + {
+                      + Action    = [
+                          + "elasticloadbalancing:CreateLoadBalancer",
+                          + "elasticloadbalancing:CreateTargetGroup",
+                        ]
+                      + Condition = {
+                          + Null = {
+                              + "aws:RequestTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "*"
+                    },
+                  + {
+                      + Action   = [
+                          + "elasticloadbalancing:CreateListener",
+                          + "elasticloadbalancing:DeleteListener",
+                          + "elasticloadbalancing:CreateRule",
+                          + "elasticloadbalancing:DeleteRule",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                  + {
+                      + Action    = [
+                          + "elasticloadbalancing:AddTags",
+                          + "elasticloadbalancing:RemoveTags",
+                        ]
+                      + Condition = {
+                          + Null = {
+                              + "aws:RequestTag/elbv2.k8s.aws/cluster"  = "true"
+                              + "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = [
+                          + "arn:aws:elasticloadbalancing:*:*:targetgroup/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:loadbalancer/net/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:loadbalancer/app/*/*",
+                        ]
+                    },
+                  + {
+                      + Action   = [
+                          + "elasticloadbalancing:AddTags",
+                          + "elasticloadbalancing:RemoveTags",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = [
+                          + "arn:aws:elasticloadbalancing:*:*:listener/net/*/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:listener/app/*/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:listener-rule/net/*/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:listener-rule/app/*/*/*",
+                        ]
+                    },
+                  + {
+                      + Action    = [
+                          + "elasticloadbalancing:ModifyLoadBalancerAttributes",
+                          + "elasticloadbalancing:SetIpAddressType",
+                          + "elasticloadbalancing:SetSecurityGroups",
+                          + "elasticloadbalancing:SetSubnets",
+                          + "elasticloadbalancing:DeleteLoadBalancer",
+                          + "elasticloadbalancing:ModifyTargetGroup",
+                          + "elasticloadbalancing:ModifyTargetGroupAttributes",
+                          + "elasticloadbalancing:DeleteTargetGroup",
+                          + "elasticloadbalancing:ModifyListenerAttributes",
+                          + "elasticloadbalancing:ModifyCapacityReservation",
+                          + "elasticloadbalancing:ModifyIpPools",
+                        ]
+                      + Condition = {
+                          + Null = {
+                              + "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "*"
+                    },
+                  + {
+                      + Action    = [
+                          + "elasticloadbalancing:AddTags",
+                        ]
+                      + Condition = {
+                          + Null         = {
+                              + "aws:RequestTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                          + StringEquals = {
+                              + "elasticloadbalancing:CreateAction" = [
+                                  + "CreateTargetGroup",
+                                  + "CreateLoadBalancer",
+                                ]
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = [
+                          + "arn:aws:elasticloadbalancing:*:*:targetgroup/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:loadbalancer/net/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:loadbalancer/app/*/*",
+                        ]
+                    },
+                  + {
+                      + Action   = [
+                          + "elasticloadbalancing:RegisterTargets",
+                          + "elasticloadbalancing:DeregisterTargets",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:elasticloadbalancing:*:*:targetgroup/*/*"
+                    },
+                  + {
+                      + Action   = [
+                          + "elasticloadbalancing:SetWebAcl",
+                          + "elasticloadbalancing:ModifyListener",
+                          + "elasticloadbalancing:AddListenerCertificates",
+                          + "elasticloadbalancing:RemoveListenerCertificates",
+                          + "elasticloadbalancing:ModifyRule",
+                          + "elasticloadbalancing:SetRulePriorities",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + policy_id        = (known after apply)
+      + tags_all         = (known after apply)
+    }
+
+  # module.iam.aws_iam_policy.eks_oidc_policy will be created
+  + resource "aws_iam_policy" "eks_oidc_policy" {
+      + arn              = (known after apply)
+      + attachment_count = (known after apply)
+      + id               = (known after apply)
+      + name             = "EKS-cluster-oidc_policy"
+      + name_prefix      = (known after apply)
+      + path             = "/"
+      + policy           = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action   = [
+                          + "s3:GetObject",
+                          + "s3:ListBucket",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = [
+                          + "arn:aws:s3:::eks-bucket",
+                          + "arn:aws:s3:::eks-bucket/*",
+                        ]
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + policy_id        = (known after apply)
+      + tags_all         = (known after apply)
+    }
+
+  # module.iam.aws_iam_role.eks-bastionhost-role will be created
+  + resource "aws_iam_role" "eks-bastionhost-role" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ec2.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "EKS-cluster-bastionhost_role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = (known after apply)
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.iam.aws_iam_role.eks-cluster-role will be created
+  + resource "aws_iam_role" "eks-cluster-role" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "eks.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "EKS-cluster-cluster_role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = (known after apply)
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.iam.aws_iam_role.eks-nodegroup-role will be created
+  + resource "aws_iam_role" "eks-nodegroup-role" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ec2.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "EKS-cluster-nodegroup_role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = (known after apply)
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.iam.aws_iam_role.eks_alb_controller_role will be created
+  + resource "aws_iam_role" "eks_alb_controller_role" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = (known after apply)
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "EKS-cluster-alb-controller-role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = (known after apply)
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.iam.aws_iam_role.eks_oidc_role will be created
+  + resource "aws_iam_role" "eks_oidc_role" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = (known after apply)
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "EKS-cluster-oidc_role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = (known after apply)
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.iam.aws_iam_role_policy_attachment.alb-controller-policy-attach will be created
+  + resource "aws_iam_role_policy_attachment" "alb-controller-policy-attach" {
+      + id         = (known after apply)
+      + policy_arn = (known after apply)
+      + role       = "EKS-cluster-alb-controller-role"
+    }
+
+  # module.iam.aws_iam_role_policy_attachment.eks-AmazonEBSCSIDriverPolicy will be created
+  + resource "aws_iam_role_policy_attachment" "eks-AmazonEBSCSIDriverPolicy" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
+      + role       = "EKS-cluster-nodegroup_role"
+    }
+
+  # module.iam.aws_iam_role_policy_attachment.eks-AmazonEC2ContainerRegistryReadOnly will be created
+  + resource "aws_iam_role_policy_attachment" "eks-AmazonEC2ContainerRegistryReadOnly" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+      + role       = "EKS-cluster-nodegroup_role"
+    }
+
+  # module.iam.aws_iam_role_policy_attachment.eks-AmazonEKSClusterPolicy will be created
+  + resource "aws_iam_role_policy_attachment" "eks-AmazonEKSClusterPolicy" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
+      + role       = "EKS-cluster-cluster_role"
+    }
+
+  # module.iam.aws_iam_role_policy_attachment.eks-AmazonEKS_CNI_Policy will be created
+  + resource "aws_iam_role_policy_attachment" "eks-AmazonEKS_CNI_Policy" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy"
+      + role       = "EKS-cluster-nodegroup_role"
+    }
+
+  # module.iam.aws_iam_role_policy_attachment.eks-AmazonWorkerNodePolicy will be created
+  + resource "aws_iam_role_policy_attachment" "eks-AmazonWorkerNodePolicy" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
+      + role       = "EKS-cluster-nodegroup_role"
+    }
+
+  # module.iam.aws_iam_role_policy_attachment.eks-bastionhost-policy-attachment will be created
+  + resource "aws_iam_role_policy_attachment" "eks-bastionhost-policy-attachment" {
+      + id         = (known after apply)
+      + policy_arn = (known after apply)
+      + role       = "EKS-cluster-bastionhost_role"
+    }
+
+  # module.iam.aws_iam_role_policy_attachment.eks-oidc-policy-attachment will be created
+  + resource "aws_iam_role_policy_attachment" "eks-oidc-policy-attachment" {
+      + id         = (known after apply)
+      + policy_arn = (known after apply)
+      + role       = "EKS-cluster-oidc_role"
+    }
+
+Plan: 42 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + bastion_public_ip    = (known after apply)
+  + eks_cluster_endpoint = (known after apply)
+  + eks_cluster_name     = "EKS-cluster"
+  + region               = "ap-south-1"
+  + vpc_id               = (known after apply)
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

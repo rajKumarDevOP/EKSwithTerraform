@@ -7,12 +7,13 @@
   private_subnet = var.private_subnet
   cluster_name   = var.cluster_name
   availability_zone = var.availability_zone
+  bastion_allowed_ssh_ips = var.bastion_allowed_ssh_ips
 }
 
 
 module "iam" {
   source = "./modules/iam"
-  cluster_name                  = "var.cluster_name"
+  cluster_name                  = var.cluster_name
   eks_oidc_provider_url             = module.eks.oidc_provider_url
   eks_oidc_provider_arn             = module.eks.oidc_provider_arn
 
@@ -23,7 +24,7 @@ module "eks" {
   source = "./modules/eks"
 
   env          = var.env
-  cluster_name = "var.cluster_name"
+  cluster_name = var.cluster_name
 
   # Input vars from other modules
   eks_subnet_ids           = module.eks_vpc.eks_private_subnets
