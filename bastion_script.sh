@@ -6,18 +6,15 @@
 ############################################
 
 # Download AWS CLI v2
-curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
 
 # Unzip
-unzip -q /tmp/awscliv2.zip -d /tmp
 
-# Install (idempotent)
-if ! command -v aws &>/dev/null; then
-  /tmp/aws/install
-fi
+sudo apt update
+sudo apt install -y curl unzip
 
-# Cleanup
-rm -rf /tmp/aws /tmp/awscliv2.zip
+unzip awscliv2.zip
+sudo ./aws/install
 
 # Verify
 aws --version
@@ -66,44 +63,28 @@ install -m 0755 /tmp/eksctl /usr/local/bin/eksctl
 
 rm -f eksctl_${PLATFORM}.tar.gz /tmp/eksctl
 
-############################################
-# eksctl Completion & Alias
-############################################
-# cat <<'EOF' >/etc/profile.d/eksctl.sh
-# source <(eksctl completion bash)
-# alias e=eksctl
-# complete -F __start_eksctl e
-# EOF
-
-# chmod +x /etc/profile.d/eksctl.sh
+ 
 
 ############################################
 # Install Helm (Official Repo)
 ############################################
-# curl -fsSL https://packages.buildkite.com/helm-linux/helm-debian/gpgkey \
-#   | gpg --dearmor -o /usr/share/keyrings/helm.gpg
+curl -fsSL https://packages.buildkite.com/helm-linux/helm-debian/gpgkey \
+  | gpg --dearmor -o /usr/share/keyrings/helm.gpg
 
-# chmod 644 /usr/share/keyrings/helm.gpg
+chmod 644 /usr/share/keyrings/helm.gpg
 
-# echo "deb [signed-by=/usr/share/keyrings/helm.gpg] \
-# https://packages.buildkite.com/helm-linux/helm-debian/any/ any main" \
-# | tee /etc/apt/sources.list.d/helm-stable-debian.list
+echo "deb [signed-by=/usr/share/keyrings/helm.gpg] \
+https://packages.buildkite.com/helm-linux/helm-debian/any/ any main" \
+| tee /etc/apt/sources.list.d/helm-stable-debian.list
 
-# sudo apt-get update -y
-# sudo apt-get install -y helm
+sudo apt-get update -y
+sudo apt-get install -y helm
 
-# ############################################
-# # Helm Completion & Alias
-# ############################################
-# cat <<'EOF' >/etc/profile.d/helm.sh
-# source <(helm completion bash)
-# alias h=helm
-# complete -F __start_helm h
-# EOF
+ 
 
-# chmod +x /etc/profile.d/helm.sh
-
-############################################
-# Done
-# ############################################
-# echo "kubectl, eksctl, and helm installed successfully"
+# sudo apt update
+# sudo apt install -y curl unzip
+# curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+# unzip awscliv2.zip
+# sudo ./aws/install
+#aws eks update-kubeconfig --region ap-south-1 --name EKS-cluster

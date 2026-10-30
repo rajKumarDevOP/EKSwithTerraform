@@ -83,3 +83,11 @@ variable "authentication_mode" {
 variable "eks_alb_controller_role_arn" {
   type = string
 }
+variable "eks_vpc_id" {
+  type = string
+}
+
+variable "region" {
+  type = string
+}
+

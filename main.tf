@@ -27,6 +27,8 @@ module "eks" {
   cluster_name = var.cluster_name
 
   # Input vars from other modules
+  region                   = var.region
+  eks_vpc_id               = module.eks_vpc.eks_vpc_id
   eks_subnet_ids           = module.eks_vpc.eks_private_subnets
   eks_security_group_ids   = [module.eks_vpc.eks_cluster_sg_id]
   eks_cluster_role_arn = module.iam.eks_cluster_role_arn
