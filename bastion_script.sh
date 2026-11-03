@@ -1,90 +1,296 @@
+
 #!/bin/bash
- 
+set -Eeuo pipefail
 
 ############################################
-# Install AWS CLI v2
+# Logging and error handling
 ############################################
 
-# Download AWS CLI v2
-curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+exec > >(tee -a /var/log/bastion-init.log) 2>&1
 
-# Unzip
+trap 'echo "ERROR: Command failed at line $LINENO: $BASH_COMMAND"' ERR
 
-sudo apt update
-sudo apt install -y curl unzip
+echo "=========================================="
+echo "Starting Bastion initialization"
+echo "=========================================="
 
-unzip awscliv2.zip
-sudo ./aws/install
+############################################
+# Configuration
+############################################
 
-# Verify
+CLUSTER_NAME="EKS-cluster"
+AWS_REGION="ap-south-1"
+
+# Match the EKS cluster Kubernetes version
+K8S_VERSION="v1.36.2"
+
+# Gateway API versions
+GATEWAY_API_VERSION="v1.6.0"
+LBC_VERSION="v2.17.0"
+
+HELM_VERSION="v3.17.3"
+
+############################################
+# Architecture detection
+############################################
+
+ARCH=$(uname -m)
+
+if [ "$ARCH" = "x86_64" ]; then
+    AWS_ARCH="x86_64"
+    TOOL_ARCH="amd64"
+elif [ "$ARCH" = "aarch64" ]; then
+    AWS_ARCH="aarch64"
+    TOOL_ARCH="arm64"
+else
+    echo "Unsupported architecture: $ARCH"
+    exit 1
+fi
+
+############################################
+# 1. Install dependencies
+############################################
+
+echo "Installing dependencies"
+
+apt-get update -y
+
+apt-get install -y \
+    curl \
+    unzip \
+    jq \
+    tar \
+    gzip \
+    ca-certificates
+
+############################################
+# 2. Install AWS CLI v2
+############################################
+
+echo "Installing AWS CLI v2"
+
+curl -fsSL \
+    "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip" \
+    -o /tmp/awscliv2.zip
+
+unzip -q /tmp/awscliv2.zip -d /tmp
+
+/tmp/aws/install --update
+
 aws --version
 
 ############################################
-# Install kubectl (Official Kubernetes Repo)
+# 3. Install kubectl
 ############################################
-mkdir -p /etc/apt/keyrings
 
-curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.33/deb/Release.key \
-  | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo "Installing kubectl ${K8S_VERSION}"
 
-chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+curl -fsSL \
+    "https://dl.k8s.io/release/${K8S_VERSION}/bin/linux/${TOOL_ARCH}/kubectl" \
+    -o /usr/local/bin/kubectl
 
-echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] \
-https://pkgs.k8s.io/core:/stable:/v1.33/deb/ /" \
-| tee /etc/apt/sources.list.d/kubernetes.list
+chmod 0755 /usr/local/bin/kubectl
 
-apt-get update -y
-apt-get install -y kubectl
+kubectl version --client
 
 ############################################
-# kubectl Completion & Alias (Persistent)
+# 4. Install Helm
 ############################################
-# cat <<'EOF' >/etc/profile.d/kubectl.sh
-# source <(kubectl completion bash)
-# alias k=kubectl
-# complete -F __start_kubectl k
-# EOF
 
-# chmod +x /etc/profile.d/kubectl.sh
+echo "Installing Helm ${HELM_VERSION}"
 
-############################################
-# Install eksctl
-############################################
-ARCH=amd64
-PLATFORM="$(uname -s)_${ARCH}"
+curl -fsSL \
+    "https://get.helm.sh/helm-${HELM_VERSION}-linux-${TOOL_ARCH}.tar.gz" \
+    -o /tmp/helm.tar.gz
 
-curl -sLO "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_${PLATFORM}.tar.gz"
+tar -xzf /tmp/helm.tar.gz -C /tmp
 
-curl -sL "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_checksums.txt" \
-  | grep "${PLATFORM}" | sha256sum --check -
+install -m 0755 \
+    "/tmp/linux-${TOOL_ARCH}/helm" \
+    /usr/local/bin/helm
 
-tar -xzf eksctl_${PLATFORM}.tar.gz -C /tmp
-install -m 0755 /tmp/eksctl /usr/local/bin/eksctl
-
-rm -f eksctl_${PLATFORM}.tar.gz /tmp/eksctl
-
- 
+helm version
 
 ############################################
-# Install Helm (Official Repo)
+# 5. Install eksctl
 ############################################
-curl -fsSL https://packages.buildkite.com/helm-linux/helm-debian/gpgkey \
-  | gpg --dearmor -o /usr/share/keyrings/helm.gpg
 
-chmod 644 /usr/share/keyrings/helm.gpg
+echo "Installing eksctl"
 
-echo "deb [signed-by=/usr/share/keyrings/helm.gpg] \
-https://packages.buildkite.com/helm-linux/helm-debian/any/ any main" \
-| tee /etc/apt/sources.list.d/helm-stable-debian.list
+curl -fsSL \
+    "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_${TOOL_ARCH}.tar.gz" \
+    -o /tmp/eksctl.tar.gz
 
-sudo apt-get update -y
-sudo apt-get install -y helm
+tar -xzf /tmp/eksctl.tar.gz -C /tmp
 
- 
+install -m 0755 \
+    /tmp/eksctl \
+    /usr/local/bin/eksctl
 
-# sudo apt update
-# sudo apt install -y curl unzip
-# curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
-# unzip awscliv2.zip
-# sudo ./aws/install
-#aws eks update-kubeconfig --region ap-south-1 --name EKS-cluster
+eksctl version
+
+############################################
+# 6. Verify AWS identity
+############################################
+
+echo "Checking AWS identity"
+
+aws sts get-caller-identity
+
+############################################
+# 7. Wait for EKS cluster
+############################################
+
+echo "Waiting for EKS cluster to become ACTIVE"
+
+aws eks wait cluster-active \
+    --name "$CLUSTER_NAME" \
+    --region "$AWS_REGION"
+
+echo "EKS cluster is ACTIVE"
+
+############################################
+# 8. Configure kubeconfig
+############################################
+
+echo "Configuring kubeconfig"
+
+mkdir -p /home/ubuntu/.kube
+
+aws eks update-kubeconfig \
+    --region "$AWS_REGION" \
+    --name "$CLUSTER_NAME" \
+    --kubeconfig /home/ubuntu/.kube/config
+
+chown -R ubuntu:ubuntu /home/ubuntu/.kube
+
+chmod 700 /home/ubuntu/.kube
+
+chmod 600 /home/ubuntu/.kube/config
+
+export KUBECONFIG=/home/ubuntu/.kube/config
+
+############################################
+# 9. Wait for Kubernetes API
+############################################
+
+echo "Waiting for Kubernetes API access"
+
+API_READY=false
+
+for i in $(seq 1 60); do
+
+    if kubectl get nodes; then
+        API_READY=true
+        echo "Kubernetes API is accessible"
+        break
+    fi
+
+    echo "Waiting for Kubernetes API... Attempt ${i}/60"
+
+    sleep 10
+
+done
+
+if [ "$API_READY" != "true" ]; then
+    echo "ERROR: Kubernetes API is not accessible"
+    exit 1
+fi
+
+############################################
+# 10. Install Standard Gateway API CRDs
+############################################
+
+echo "Installing Standard Gateway API CRDs"
+
+kubectl apply --server-side=true -f \
+    "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml"
+
+echo "Waiting for Standard Gateway API CRDs"
+
+for crd in \
+    gatewayclasses.gateway.networking.k8s.io \
+    gateways.gateway.networking.k8s.io \
+    httproutes.gateway.networking.k8s.io \
+    referencegrants.gateway.networking.k8s.io
+do
+
+    kubectl wait \
+        --for=condition=Established \
+        --timeout=120s \
+        "crd/${crd}"
+
+done
+
+echo "Standard Gateway API CRDs installed successfully"
+
+############################################
+# 11. Install AWS Load Balancer Controller
+#     Gateway API CRDs
+############################################
+
+echo "Installing AWS Gateway API CRDs"
+
+kubectl apply -f \
+    "https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/${LBC_VERSION}/config/crd/gateway/gateway-crds.yaml"
+
+echo "Waiting for AWS Gateway CRDs"
+
+for crd in \
+    loadbalancerconfigurations.gateway.k8s.aws \
+    targetgroupconfigurations.gateway.k8s.aws \
+    listenerruleconfigurations.gateway.k8s.aws
+do
+
+    kubectl wait \
+        --for=condition=Established \
+        --timeout=120s \
+        "crd/${crd}"
+
+done
+
+echo "AWS Gateway CRDs installed successfully"
+
+############################################
+# 12. Verify AWS Load Balancer Controller
+############################################
+
+echo "Checking AWS Load Balancer Controller"
+
+kubectl rollout status \
+    deployment/aws-load-balancer-controller \
+    -n kube-system \
+    --timeout=180s
+
+############################################
+# 13. Final verification
+############################################
+
+echo "=========================================="
+echo "Verifying installed tools"
+echo "=========================================="
+
+aws --version
+
+kubectl version --client
+
+helm version
+
+eksctl version
+
+echo "=========================================="
+echo "Verifying Kubernetes nodes"
+echo "=========================================="
+
+kubectl get nodes
+
+echo "=========================================="
+echo "Verifying Gateway API CRDs"
+echo "=========================================="
+
+kubectl get crds | grep -E \
+    'gateway.networking.k8s.io|gateway.k8s.aws'
+
+echo "=========================================="
+echo "Bastion initialization completed"
+echo "=========================================="

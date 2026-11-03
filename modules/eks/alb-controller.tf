@@ -40,14 +40,25 @@ resource "helm_release" "aws-load-balancer-controller" {
     value = var.eks_alb_controller_role_arn
   }
 
-  values = [
-    yamlencode({
-      enableGatewayAPI = true
-      extraArgs = {
-        "enable-gateway-api" = "true"
-      }
-    })
-  ]
+
+    values = [
+        yamlencode({
+          controllerConfig = {
+            featureGates = {
+              ALBGatewayAPI = true
+            }
+          }
+        })
+    ]
+
+  # values = [
+  #   yamlencode({
+  #     enableGatewayAPI = true
+  #     extraArgs = {
+  #       "enable-gateway-api" = "true"
+  #     }
+  #   })
+  # ]
 
   # depends_on = [kubernetes_service_account.alb_controller_sa]
 }

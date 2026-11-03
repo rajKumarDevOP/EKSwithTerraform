@@ -25,6 +25,16 @@ resource "helm_release" "argocd" {
     value = "--insecure"
   }
 
+   set {
+    name  = "server.rootpath"
+    value = "/argocd"
+  }
+
+  set{ 
+    name = "server.basehref"
+    value = "/argocd"
+  }
+
 
   set {
     name  = "crds.keep"

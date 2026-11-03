@@ -60,8 +60,10 @@ module "bastion" {
   tags                      = var.bastion_tags
   user_data                 = file("bastion_script.sh")
   iam_instance_profile_name = module.iam.eks_bastion_iam_instance_profile_name
+  cluster_name              = var.cluster_name
+  region                    = var.region
 
-  depends_on = [module.eks_vpc]
+  depends_on = [module.eks_vpc,module.eks]
 }
 
 

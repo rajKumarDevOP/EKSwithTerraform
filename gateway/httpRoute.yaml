@@ -1,29 +1,132 @@
+
+# ==========================================
+# HTTPRoute 1: Infrastructure domain
+# devops.svkm.ac.in
+# ==========================================
+
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: application-routes
-  namespace: application
+  name: infrastructure-route
+  namespace: argocd
 spec:
   parentRefs:
-    - name: shared-gateway
+    - name: shared-alb-gateway
       namespace: gateway-system
+      sectionName: https
 
-  hostnames:
-    - "app.example.com"
+  # hostnames:
+  #   - devops.svkm.ac.in
 
   rules:
+    # Argo CD
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /argocd
+      backendRefs:
+        - name: argocd-server
+          port: 80
+
+    # Grafana
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /grafana
+      backendRefs:
+        - name: kube-prometheus-stack-grafana
+          namespace: observability
+          port: 80
+
+    # Prometheus
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /prometheus
+      backendRefs:
+        - name: prometheus-kube-prometheus-prometheus
+          namespace: observability
+          port: 9090
+
+---
+# ==========================================
+# HTTPRoute 2: Application domain
+# lms.svkm.ac.in
+# ==========================================
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: application-route
+  namespace: frontend
+spec:
+  parentRefs:
+    - name: shared-alb-gateway
+      namespace: gateway-system
+      sectionName: https
+
+  hostnames:
+    - lms.svkm.ac.in
+
+  rules:
+    # Frontend
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /frontend
+      backendRefs:
+        - name: frontend-service
+          port: 80
+
+    # Backend API
     - matches:
         - path:
             type: PathPrefix
             value: /api
       backendRefs:
         - name: backend-service
-          port: 8080
+          namespace: backend
+          port: 8088
 
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /
-      backendRefs:
-        - name: frontend-service
-          port: 80
+---
+# ==========================================
+# ReferenceGrant 1: Observability Services
+# ==========================================
+
+# apiVersion: gateway.networking.k8s.io/v1beta1
+# kind: ReferenceGrant
+# metadata:
+#   name: allow-infrastructure-route
+#   namespace: observability
+# spec:
+#   from:
+#     - group: gateway.networking.k8s.io
+#       kind: HTTPRoute
+#       namespace: argocd
+#   to:
+#     - group: ""
+#       kind: Service
+#       name: kube-prometheus-stack-grafana
+#     - group: ""
+#       kind: Service
+#       name: prometheus-kube-prometheus-prometheus
+
+# ---
+# # ==========================================
+# # ReferenceGrant 2: Backend Service
+# # ==========================================
+
+# apiVersion: gateway.networking.k8s.io/v1beta1
+# kind: ReferenceGrant
+# metadata:
+#   name: allow-frontend-route
+#   namespace: backend
+# spec:
+#   from:
+#     - group: gateway.networking.k8s.io
+#       kind: HTTPRoute
+#       namespace: frontend
+#   to:
+#     - group: ""
+#       kind: Service
+#       name: backend-service

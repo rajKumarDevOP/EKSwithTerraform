@@ -1,22 +1,104 @@
+
+ 
+
+# 1. GatewayClass
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: aws-alb
+spec:
+  controllerName: gateway.k8s.aws/alb
+
+---
+# 2. AWS ALB Configuration
+apiVersion: gateway.k8s.aws/v1
+kind: LoadBalancerConfiguration
+metadata:
+  name: shared-alb-config
+  namespace: gateway-system
+spec:
+  scheme: internet-facing
+  ipAddressType: ipv4
+
+  # Optional: specify exact public subnets.
+  # Remove this section to use automatic subnet discovery.
+  loadBalancerSubnets:
+    - identifier: subnet-xxxxxxxx
+    - identifier: subnet-yyyyyyyy
+
+  # ACM certificate for both domains
+  listenerConfigurations:
+    - protocolPort: HTTPS:443
+      defaultCertificate: arn:aws:acm:ap-south-1:ACCOUNT_ID:certificate/CERTIFICATE_ID
+
+  tags:
+    Environment: production
+    ManagedBy: aws-load-balancer-controller
+    Purpose: shared-public-alb
+
+---
+# 3. One shared Gateway
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
-  name: shared-gateway
+  name: shared-alb-gateway
   namespace: gateway-system
 spec:
   gatewayClassName: aws-alb
 
+  infrastructure:
+    parametersRef:
+      group: gateway.k8s.aws
+      kind: LoadBalancerConfiguration
+      name: shared-alb-config
+
   listeners:
     - name: https
+      # hostname: "*.svkm.ac.in"
       protocol: HTTPS
       port: 443
-      hostname: "*.example.com"
-
       tls:
         mode: Terminate
-        certificateRefs:
-          - name: wildcard-example-com
+
+    - name: http
+      protocol: HTTP
+      port: 80
 
       allowedRoutes:
         namespaces:
-          from: All
+          from: All 
+          #from: Selector
+          # selector:
+          #   matchLabels:
+          #     gateway-access: "trusted"
+        kinds:
+          - kind: HTTPRoute
+
+
+###############################
+
+# apiVersion: gateway.networking.k8s.io/v1
+# kind: Gateway
+# metadata:
+#   name: shared-alb-gateway
+#   namespace: gateway-system
+#   annotations:
+#     gateway.k8s.aws/role-arn: ""
+# spec:
+#   gatewayClassName: aws-alb
+
+#   listeners:
+#     - name: https
+#       protocol: HTTPS
+#       port: 443
+#       hostname: "*.example.com"
+#       tls:
+#         mode: Terminate
+#         certificateRefs:
+#           - kind: Secret
+#             name: alb-certificate
+#       allowedRoutes:
+#         namespaces:
+#           from: All
+#         kinds:
+#           - kind: HTTPRoute

@@ -13,7 +13,7 @@ bastion_allowed_ssh_ips= [
 ]
 
 # EKS
-cluster_version         = "1.34"
+cluster_version         = "1.36"
 cluster_name            = "EKS-cluster"
 endpoint_private_access = true
 endpoint_public_access  = true
@@ -33,23 +33,23 @@ max_capacity_spot     = "2"
 addons = [
   {
     name    = "vpc-cni",
-    version = "v1.21.1-eksbuild.1"
+    version = "v1.22.4-eksbuild.10"
   },
   {
     name    = "coredns"
-    version = "v1.12.4-eksbuild.1"
+    version = "v1.14.7-eksbuild.22"
   },
   {
     name    = "kube-proxy"
-    version = "v1.34.1-eksbuild.2"
+    version = "v1.36.0-eksbuild.58"
   },
   {
     name    = "aws-efs-csi-driver"
-    version = "v2.2.0-eksbuild.1"
+    version = "v3.5.3-eksbuild.1"
   },
   {
     name    = "aws-ebs-csi-driver"
-    version = "v1.46.0-eksbuild.1"
+    version = "v1.67.2-eksbuild.1"
   }
 
 ]

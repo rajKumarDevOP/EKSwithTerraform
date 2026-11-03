@@ -18,14 +18,14 @@ output "region" {
   value = var.region
 }
 
-output "argocd_url" {
-  value = module.eks.argocd_url
-}
+# output "argocd_url" {
+#   value = module.eks.argocd_url
+# }
 
-output "prometheus_url" {
-  value =  module.eks.prometheus_url
-}
+# output "prometheus_url" {
+#   value =  module.eks.prometheus_url
+# }
 
-output "grafana_url" {
-  value =  module.eks.grafana_url
-}
+# output "grafana_url" {
+#   value =  module.eks.grafana_url
+# }
