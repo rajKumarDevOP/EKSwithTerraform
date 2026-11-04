@@ -1,3 +1,4 @@
+
 resource "helm_release" "argocd" {
   name             = "argocd"
   repository       = "https://argoproj.github.io/argo-helm"
@@ -5,14 +6,13 @@ resource "helm_release" "argocd" {
   version          = "9.3.1"
   namespace        = "argocd"
   create_namespace = true
-  #   timeout          = 2000
+
   cleanup_on_fail = true
   recreate_pods   = true
-  replace         = true
 
   set {
     name  = "server.service.type"
-    value = "ClusterIP" #LoadBalancer #ClusterIP #NodePort
+    value = "ClusterIP"
   }
 
   set {
@@ -21,33 +21,81 @@ resource "helm_release" "argocd" {
   }
 
   set {
-    name  = "server.extraArgs[0]"
-    value = "--insecure"
+     name  = "configs.params.server\\.insecure"
+     value = "true"
   }
 
-   set {
-    name  = "server.rootpath"
+  set {
+      name  = "configs.params.server\\.rootpath"
+      value = "/argocd"
+  }
+
+  set {
+    name  = "configs.params.server\\.basehref"
     value = "/argocd"
-  }
 
-  set{ 
-    name = "server.basehref"
-    value = "/argocd"
   }
-
 
   set {
     name  = "crds.keep"
     value = "false"
   }
 
-  depends_on = [helm_release.aws-load-balancer-controller]
+  depends_on = [
+    helm_release.aws-load-balancer-controller
+  ]
 }
 
-data "kubernetes_service_v1" "argocd_server" {
-  metadata {
-    name      = "argocd-server"
-    namespace = "argocd"
-  }
-  depends_on = [helm_release.aws-load-balancer-controller]
-}
+# resource "helm_release" "argocd" {
+#   name             = "argocd"
+#   repository       = "https://argoproj.github.io/argo-helm"
+#   chart            = "argo-cd"
+#   version          = "9.3.1"
+#   namespace        = "argocd"
+#   create_namespace = true
+#   #   timeout          = 2000
+#   cleanup_on_fail = true
+#   recreate_pods   = true
+#   replace         = true
+
+#   set {
+#     name  = "server.service.type"
+#     value = "ClusterIP" #LoadBalancer #ClusterIP #NodePort
+#   }
+
+#   set {
+#     name  = "server.ingress.enabled"
+#     value = "false"
+#   }
+
+#   set {
+#     name  = "server.extraArgs[0]"
+#     value = "--insecure"
+#   }
+
+#    set {
+#     name  = "server.rootpath"
+#     value = "/argocd"
+#   }
+
+#   set{ 
+#     name = "server.basehref"
+#     value = "/argocd"
+#   }
+
+
+#   set {
+#     name  = "crds.keep"
+#     value = "false"
+#   }
+
+#   depends_on = [helm_release.aws-load-balancer-controller]
+# }
+
+# data "kubernetes_service_v1" "argocd_server" {
+#   metadata {
+#     name      = "argocd-server"
+#     namespace = "argocd"
+#   }
+#   depends_on = [helm_release.aws-load-balancer-controller]
+# }

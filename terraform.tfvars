@@ -13,14 +13,14 @@ bastion_allowed_ssh_ips= [
 ]
 
 # EKS
-cluster_version         = "1.36"
+cluster_version         = "1.34"
 cluster_name            = "EKS-cluster"
 endpoint_private_access = true
 endpoint_public_access  = true
 authentication_mode     = "API_AND_CONFIG_MAP"
 
 ondemand_instance_types = ["t3a.medium"]
-spot_instance_types     = ["t3a.large", "t3a.xlarge", "t3a.medium"]
+spot_instance_types     = ["t3a.medium"]
 
 desired_capacity_on_demand = "1"
 min_capacity_on_demand     = "1"
@@ -33,23 +33,23 @@ max_capacity_spot     = "2"
 addons = [
   {
     name    = "vpc-cni",
-    version = "v1.22.4-eksbuild.10"
+    version = "v1.21.1-eksbuild.1"
   },
   {
     name    = "coredns"
-    version = "v1.14.7-eksbuild.22"
+    version = "v1.12.4-eksbuild.1"
   },
   {
     name    = "kube-proxy"
-    version = "v1.36.0-eksbuild.58"
+    version = "v1.34.1-eksbuild.2"
   },
   {
     name    = "aws-efs-csi-driver"
-    version = "v3.5.3-eksbuild.1"
+    version = "v2.2.0-eksbuild.1"
   },
   {
     name    = "aws-ebs-csi-driver"
-    version = "v1.67.2-eksbuild.1"
+    version = "v1.46.0-eksbuild.1"
   }
 
 ]
@@ -58,7 +58,7 @@ addons = [
 
 #BASTION
 bastion_image_id      = "ami-02b8269d5e85954ef" # change this to your own ami id ubuntu machine
-bastion_instance_type = "t2.micro"
+bastion_instance_type = "t2.medium"
 bastion_tags          = { Name = "bastionhost" }
 bastion_key_name      = "eks-bastion" # create your own key pair
 

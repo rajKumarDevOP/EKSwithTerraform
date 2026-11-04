@@ -63,7 +63,7 @@ module "bastion" {
   cluster_name              = var.cluster_name
   region                    = var.region
 
-  depends_on = [module.eks_vpc,module.eks]
+  depends_on = [module.eks_vpc, module.eks]
 }
 
 

@@ -7,6 +7,6 @@ resource "aws_instance" "bastionhost" {
   key_name               = var.key_name
   user_data              = var.user_data
   iam_instance_profile   = var.iam_instance_profile_name
-  # user_data_replace_on_change = true
+  #user_data_replace_on_change = true
  
 }
